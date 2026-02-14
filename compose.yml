@@ -1,0 +1,51 @@
+services:
+  llama-server:
+    image: ghcr.io/ggml-org/llama.cpp:server-rocm
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Asia/Tokyo}
+      - HSA_OVERRIDE_GFX_VERSION=${GFX_VERSION:-}
+      - GFX_ARCH=${GFX_ARCH:-}
+      - MIOPEN_FIND_MODE=fast
+      - LLAMA_ARG_HOST=0.0.0.0
+      - LLAMA_ARG_THREADS=8
+      - LLAMA_ARG_SPLIT_MODE=none
+      - LLAMA_ARG_MAIN_GPU=0
+      # - LLAMA_ARG_CPU_MOE=1
+      - LLAMA_ARG_N_CPU_MOE=12
+      - LLAMA_ARG_MODELS_DIR=/models
+      # - LLAMA_ARG_HF_REPO=ggml-org/gpt-oss-20b-GGUF
+    ports:
+      - "127.0.0.1:8080:8080"
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./home/models:/models:ro
+
+  llama-cli:
+    image: llama-cli:local
+    build:
+      context: .
+      args:
+        UID: ${UID}
+        RENDER_GID: ${RENDER_GID}
+        USER_NAME: ${USER_NAME:-user}
+        LANG: ${LANG}
+    environment:
+      - TZ=${TZ:-Asia/Tokyo}
+      - LANG=${LANG}
+      - HSA_OVERRIDE_GFX_VERSION=${GFX_VERSION:-}
+      - GFX_ARCH=${GFX_ARCH:-}
+      - MIOPEN_FIND_MODE=fast
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./home:/home/${USER_NAME:-user}
+    profiles:
+      - cli
